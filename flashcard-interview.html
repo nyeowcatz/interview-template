@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interview Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F0EB;
+    --card: #FFFFFF;
+    --card-back: #FDFAF7;
+    --ink: #1A1714;
+    --ink-muted: #6B6560;
+    --ink-faint: #B0AAA4;
+    --accent: #C8A882;
+    --accent-light: #EDE3D8;
+    --btn-next: #1A1714;
+    --btn-back: #E8E1D9;
+    --radius: 20px;
+    --shadow: 0 8px 40px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+    --shadow-hover: 0 16px 56px rgba(0,0,0,0.12), 0 4px 16px rgba(0,0,0,0.06);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    gap: 2rem;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .header h1 span {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* Progress */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+  }
+  .progress-bar-wrap {
+    flex: 1;
+    height: 3px;
+    background: var(--accent-light);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--ink-faint);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  /* Scene + card */
+  .scene {
+    width: 100%;
+    max-width: 560px;
+    height: clamp(280px, 45vw, 360px);
+    perspective: 1200px;
+    cursor: pointer;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: var(--radius);
+  }
+  .card.flipped { transform: rotateY(180deg); }
+  .card:not(.flipped):hover { transform: translateY(-3px) rotateY(0deg); }
+  .card.flipped:hover { transform: translateY(-3px) rotateY(180deg); }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2.5rem 2rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.3s;
+  }
+  .scene:hover .face { box-shadow: var(--shadow-hover); }
+
+  .face.front {
+    background: var(--card);
+  }
+  .face.back {
+    background: var(--card-back);
+    transform: rotateY(180deg);
+  }
+
+  /* Decorative corner accent */
+  .face::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 80px; height: 80px;
+    border-radius: var(--radius) 0 60px 0;
+    background: var(--accent-light);
+    opacity: 0.6;
+  }
+
+  .face-tag {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 4px 12px;
+    border-radius: 99px;
+    margin-bottom: 1.25rem;
+  }
+
+  .face-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.05rem, 3vw, 1.3rem);
+    color: var(--ink);
+    line-height: 1.55;
+    max-width: 420px;
+  }
+  .face.back .face-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: clamp(0.9rem, 2.5vw, 1.05rem);
+    font-weight: 300;
+    color: var(--ink-muted);
+    line-height: 1.75;
+  }
+
+  .face-hint {
+    margin-top: 1.5rem;
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .face-hint svg { opacity: 0.5; }
+
+  /* Nav */
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+    justify-content: space-between;
+  }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 99px;
+    padding: 12px 24px;
+    transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.01em;
+    outline: none;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+
+  .btn-back {
+    background: var(--btn-back);
+    color: var(--ink);
+  }
+  .btn-back:hover:not(:disabled) {
+    background: #DDD6CE;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  .btn-next {
+    background: var(--btn-next);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(26,23,20,0.22);
+  }
+  .btn-next:hover:not(:disabled) {
+    background: #333028;
+    box-shadow: 0 6px 24px rgba(26,23,20,0.28);
+  }
+
+  .btn-flip {
+    background: transparent;
+    color: var(--ink-muted);
+    border: 1.5px solid var(--accent-light);
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+  .btn-flip:hover { background: var(--accent-light); color: var(--ink); }
+
+  /* Mute toggle */
+  .mute-btn {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    background: var(--card);
+    border: none;
+    border-radius: 99px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    z-index: 100;
+    transition: transform 0.15s;
+    color: var(--ink-muted);
+  }
+  .mute-btn:hover { transform: scale(1.08); }
+  .mute-btn:active { transform: scale(0.94); }
+
+  /* Slide animation on card switch */
+  .scene.slide-left { animation: slideLeft 0.28s cubic-bezier(0.4,0,0.2,1); }
+  .scene.slide-right { animation: slideRight 0.28s cubic-bezier(0.4,0,0.2,1); }
+
+  @keyframes slideLeft {
+    from { opacity: 0.3; transform: translateX(32px); }
+    to   { opacity: 1;   transform: translateX(0); }
+  }
+  @keyframes slideRight {
+    from { opacity: 0.3; transform: translateX(-32px); }
+    to   { opacity: 1;   transform: translateX(0); }
+  }
+
+  /* Section pill on card */
+  .section-pill {
+    position: absolute;
+    bottom: 1.2rem;
+    right: 1.4rem;
+    font-size: 10px;
+    color: var(--ink-faint);
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 480px) {
+    .face { padding: 2rem 1.5rem 1.5rem; }
+    .btn { padding: 11px 18px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<button class="mute-btn" id="muteBtn" title="Toggle sound">
+  <svg id="soundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+  </svg>
+  <svg id="soundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+    <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+  </svg>
+</button>
+
+<div class="app">
+  <div class="header">
+    <h1>Interview <span>Flashcards</span></h1>
+  </div>
+
+  <div class="progress-row">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">1 / 16</div>
+  </div>
+
+  <div class="scene" id="scene" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="face-tag">Question</div>
+        <div class="face-text" id="questionText"></div>
+        <div class="face-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12h18M12 3l9 9-9 9"/></svg>
+          Tap to reveal answer
+        </div>
+        <div class="section-pill" id="sectionFront"></div>
+      </div>
+      <div class="face back">
+        <div class="face-tag">Answer</div>
+        <div class="face-text" id="answerText"></div>
+        <div class="section-pill" id="sectionBack"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="btn btn-back" id="prevBtn" onclick="navigate(-1)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back
+    </button>
+    <button class="btn btn-flip" onclick="flipCard()">Flip</button>
+    <button class="btn btn-next" id="nextBtn" onclick="navigate(1)">
+      Next
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  { section: "Opening", question: "Please introduce yourself.", answer: "My name is Zulhafidz bin Ngisa, I am 20 years old from Malaysia. I come from a background in both pure science and tahfiz studies. I have completed memorizing the Quran, and my interest in Islamic Theology stems from wanting to understand faith both spiritually and intellectually — connecting revelation with reason." },
+  { section: "Academic Motivation", question: "Why did you choose Usuluddin?", answer: "I chose Usuluddin because it forms the foundation of understanding Islam — not only what we believe, but why we believe it. In today's world, many challenges arise at the level of ideas, so having a strong theological foundation is very important." },
+  { section: "About Yourself", question: "Tell us about your strengths.", answer: "My main strength is discipline, developed through memorizing the Quran — which taught me consistency and patience. I also have an analytical mindset from my science background, helping me approach problems in a structured way." },
+  { section: "About Yourself", question: "What is your weakness?", answer: "Sometimes I focus too much on details when studying deeply, which can slow me down. I am learning to balance deep understanding with seeing the bigger picture overall." },
+  { section: "Leadership", question: "What kind of leadership experience do you have?", answer: "I served as Head of BADAR and Exco of Sahsiah during STPM. These roles taught me responsibility and how to guide others. I also participated in flood relief and elderly volunteer work — shaping my belief that knowledge must lead to service." },
+  { section: "Türkiye Choice", question: "Why do you choose Türkiye?", answer: "Türkiye represents a meeting point between tradition and modernity with a strong Islamic intellectual history. I also want to experience the Hanafi tradition, coming from a Shafi'i background, to better understand diversity within Islam." },
+  { section: "Quran & Identity", question: "You are a Hafiz. What does that mean to you today?", answer: "Being a Hafiz is a lifelong responsibility. It is not only about memorizing, but preserving and living the Quran — reflecting its values in my character and actions every day." },
+  { section: "Current Issues", question: "What is the biggest problem facing Muslims today?", answer: "One of the biggest challenges is a crisis of understanding. Many Muslims practice Islam without fully grasping its deeper meaning, which leads to confusion — especially in a world with an overwhelming amount of information." },
+  { section: "Current Issues", question: "How does social media affect Islamic understanding?", answer: "Social media makes knowledge very accessible but often oversimplified. Complex religious issues get reduced to short content without context. While it spreads awareness, it can create misunderstanding if not guided properly by qualified scholars." },
+  { section: "Current Issues", question: "Do you think Islam is compatible with modern science?", answer: "Yes. Science explains how the world works; religion explains the meaning behind it. Historically, Muslim scholars contributed to both fields, so I see them as complementary rather than conflicting." },
+  { section: "Current Issues", question: "How should Muslims respond to Western influence?", answer: "Muslims should be open but selective — benefiting from positive aspects like knowledge and technology while maintaining core values and identity. The key is balance and discernment." },
+  { section: "Current Issues", question: "What is your view on differences between madhhabs?", answer: "Differences between madhhabs reflect flexibility and richness in Islamic scholarship — a strength, not a weakness. What matters is maintaining mutual respect and not allowing differences to become sources of conflict." },
+  { section: "Critical Thinking", question: "If someone challenges your belief, what will you do?", answer: "I would listen first and try to understand their perspective fully. Then I would respond based on knowledge, not emotion. If unsure, I would seek guidance from scholars rather than answering impulsively." },
+  { section: "Critical Thinking", question: "Do you think Islamic education today is enough?", answer: "It is strong in tradition, but there is room to improve in connecting it with modern challenges. Students need to understand how Islamic knowledge applies in today's context, not only in historical settings." },
+  { section: "Future Plan", question: "What will you do after graduation?", answer: "I plan to return to Malaysia and contribute as an educator, especially at my former school. Long-term, I want to engage in intellectual work — teaching and translating knowledge so it can benefit a wider community." },
+  { section: "Final Question", question: "Why should we choose you?", answer: "I have a strong foundation, the discipline of a Hafiz, and a clear purpose — to serve my community. I am committed to learning seriously and using this opportunity to contribute not only for myself, but for others as well." }
+];
+
+let current = 0;
+let flipped = false;
+let muted = false;
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx = null;
+
+function getCtx() {
+  if (!actx) actx = new AudioCtx();
+  return actx;
+}
+
+function playFlip() {
+  if (muted) return;
+  try {
+    const ctx = getCtx();
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / ctx.sampleRate;
+      d[i] = Math.sin(2 * Math.PI * (800 + 600 * t * 8) * t) * Math.exp(-t * 40) * 0.18;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.6;
+    src.connect(gain); gain.connect(ctx.destination);
+    src.start();
+  } catch(e){}
+}
+
+function playClick() {
+  if (muted) return;
+  try {
+    const ctx = getCtx();
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.06, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / ctx.sampleRate;
+      d[i] = Math.sin(2 * Math.PI * 380 * t) * Math.exp(-t * 70) * 0.15;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
+  } catch(e){}
+}
+
+function render() {
+  const item = DATA[current];
+  document.getElementById('questionText').textContent = item.question;
+  document.getElementById('answerText').textContent = item.answer;
+  document.getElementById('sectionFront').textContent = item.section;
+  document.getElementById('sectionBack').textContent = item.section;
+  const pct = ((current + 1) / DATA.length * 100).toFixed(1);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = (current + 1) + ' / ' + DATA.length;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === DATA.length - 1;
+}
+
+function flipCard() {
+  playFlip();
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= DATA.length) return;
+  playClick();
+  const scene = document.getElementById('scene');
+  const anim = dir > 0 ? 'slide-left' : 'slide-right';
+  scene.classList.remove('slide-left', 'slide-right');
+  void scene.offsetWidth;
+  flipped = false;
+  document.getElementById('card').classList.remove('flipped');
+  current = next;
+  render();
+  scene.classList.add(anim);
+  scene.addEventListener('animationend', () => scene.classList.remove(anim), { once: true });
+}
+
+document.getElementById('muteBtn').addEventListener('click', () => {
+  muted = !muted;
+  document.getElementById('soundOn').style.display = muted ? 'none' : '';
+  document.getElementById('soundOff').style.display = muted ? '' : 'none';
+  playClick();
+});
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'l') navigate(1);
+  if (e.key === 'ArrowLeft' || e.key === 'h') navigate(-1);
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+});
+
+render();
+</script>
+</body>
+</html>
